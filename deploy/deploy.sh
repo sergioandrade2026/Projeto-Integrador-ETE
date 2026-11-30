@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export DOCKER_CONFIG=/opt/projeto-integrador/docker-config
 exec 9>/run/lock/ponto-de-escuta-deploy.lock
 flock -n 9 || { echo 'Outro deploy em andamento'; exit 75; }
 sha="${1:?Commit obrigatorio}"

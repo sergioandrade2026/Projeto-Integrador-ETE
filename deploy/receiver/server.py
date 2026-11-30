@@ -21,7 +21,7 @@ class Handler(BaseHTTPRequestHandler):
    if len(token)>16384:raise ValueError('invalid token size')
    key=JWKS.get_signing_key_from_jwt(token).key
    claims=jwt.decode(token,key,algorithms=['RS256'],audience='ponto-de-escuta-deploy',issuer=ISSUER,options={'require':['exp','iat','nbf','sub','sha','repository_id','repository_owner_id','workflow_ref']})
-   expected={'sub':'repo:'+REPO+':ref:refs/heads/main','repository':REPO,'repository_id':'1459773955','repository_owner_id':'270800764','ref':'refs/heads/main','workflow_ref':REPO+'/.github/workflows/deploy.yml@refs/heads/main'}
+   expected={'sub':'repo:sergioandrade2026@270800764/Projeto-Integrador-ETE@1459773955:ref:refs/heads/main','repository':REPO,'repository_id':'1459773955','repository_owner_id':'270800764','ref':'refs/heads/main','workflow_ref':REPO+'/.github/workflows/deploy.yml@refs/heads/main'}
    if any(str(claims.get(k))!=v for k,v in expected.items()):raise ValueError('untrusted identity')
    if claims.get('event_name') not in ('push','workflow_dispatch'):raise ValueError('invalid event')
    length=int(self.headers.get('Content-Length','0'))

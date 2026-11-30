@@ -47,12 +47,13 @@ services:
       timeout: 5s
       retries: 18
       start_period: 60s
-    networks: [backend]
+    networks: [backend, dbaccess]
     logging:
       options: {max-size: '10m', max-file: '3'}
 networks:
   proxy: {external: true}
   backend: {internal: true}
+  dbaccess: {driver: bridge}
 volumes:
   mysql-data: {name: ponto-de-escuta-mysql84}
   php-sessions: {name: ponto-de-escuta-sessions}

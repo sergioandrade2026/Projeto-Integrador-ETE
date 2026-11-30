@@ -14,7 +14,7 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Verificar sintaxe PHP
         run: docker run --rm -v "$PWD:/src:ro" -w /src php:8.3-cli sh -c 'find . -name "*.php" -print0 | xargs -0 -n1 php -l'
       - name: Validar Compose
@@ -32,7 +32,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Publicar na AWS com identidade temporaria
         env:
           RELEASE_SHA: ${{ github.sha }}

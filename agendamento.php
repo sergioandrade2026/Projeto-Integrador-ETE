@@ -23,10 +23,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $msg_erro = "Este horário já está reservado. Escolha outro!";
     } else {
         $insere = $pdo->prepare("
-            INSERT INTO agendamentos (nome_aluno, email_aluno, data_agendada, hora_agendada) 
-            VALUES (?, ?, ?, ?)
+            INSERT INTO agendamentos (usuario_id, nome_aluno, email_aluno, data_agendada, hora_agendada) 
+            VALUES (?, ?, ?, ?, ?)
         ");
-        $insere->execute([$nome_logado, $email_logado, $data, $hora]);
+        $insere->execute([$_SESSION['usuario_id'], $nome_logado, $email_logado, $data, $hora]);
         $msg_sucesso = "Agendamento solicitado com sucesso! Fique de olho nessa página.";
     }
 }

@@ -1,4 +1,5 @@
 <?php
+require_once 'auth.php';
 require_once 'conexao.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -12,8 +13,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     try {
-        $stmt = $pdo->prepare("DELETE FROM agendamentos WHERE id = :id");
-        $stmt->execute([':id' => $id]);
+        $stmt = $pdo->prepare("DELETE FROM agendamentos WHERE id = :id AND usuario_id = :usuario_id");
+        $stmt->execute([':id' => $id, ':usuario_id' => $_SESSION['usuario_id']]);
 
         echo "<script>
             alert('Agendamento excluído com sucesso!');

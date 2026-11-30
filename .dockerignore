@@ -1,0 +1,6 @@
+.git
+.env
+work
+outputs
+*.sql
+*.pdf

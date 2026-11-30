@@ -71,7 +71,7 @@ $agendamentos = $stmt_ag->fetchAll(PDO::FETCH_ASSOC);
         <?php foreach ($agendamentos as $ag): ?>
             
             <div class="card">
-                  <form method="POST" action="excluir-agendamento.php" 
+                  <form method="POST" action="admin-excluir-agendamento.php" 
                     style="float:right;"
                     onsubmit="return confirm('Tem certeza que deseja excluir este agendamento? Esta ação não pode ser desfeita.')">
                     <input type="hidden" name="id" value="<?= $ag['id'] ?>">

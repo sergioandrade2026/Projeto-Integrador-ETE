@@ -1,15 +1,16 @@
 <?php
+require_once 'auth.php';
 require_once 'conexao.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim($_POST['email']);
+    $email = $_SESSION['usuario_email'];
     $pergunta = trim($_POST['pergunta']);
 
     if (!empty($email) && !empty($pergunta)) {
         try {
-            $sql = "INSERT INTO chamados_ajuda (email, pergunta) VALUES (:email, :pergunta)";
+            $sql = "INSERT INTO chamados_ajuda (usuario_id, email, pergunta) VALUES (:usuario_id, :email, :pergunta)";
             $stmt = $pdo->prepare($sql);
-            $stmt->execute([':email' => $email, ':pergunta' => $pergunta]);
+            $stmt->execute([':usuario_id' => $_SESSION['usuario_id'], ':email' => $email, ':pergunta' => $pergunta]);
 
             // Redireciona de volta com mensagem de sucesso
             echo "<script>

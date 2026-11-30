@@ -1,0 +1,45 @@
+name: CI e Deploy AWS
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aws-production-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verificar sintaxe PHP
+        run: docker run --rm -v "$PWD:/src:ro" -w /src php:8.3-cli sh -c 'find . -name "*.php" -print0 | xargs -0 -n1 php -l'
+      - name: Validar Compose
+        env:
+          DB_PASSWORD: ci-placeholder
+          DB_ROOT_PASSWORD: ci-placeholder
+        run: docker compose --project-directory . -f deploy/compose.yaml config --quiet
+      - name: Validar banco e exemplos SQL
+        run: bash tests/database-ci.sh
+  deploy:
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Publicar na AWS com identidade temporaria
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl --fail --silent --show-error -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=ponto-de-escuta-deploy" | jq -r .value)
+          echo "::add-mask::$TOKEN"
+          curl --fail-with-body --silent --show-error --max-time 900 --cacert deploy/deploy-ca.crt -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data "{\"sha\":\"$RELEASE_SHA\"}" https://34.231.137.184/_deploy
+          curl --fail --silent --show-error http://34.231.137.184/health.php | jq -e --arg sha "$RELEASE_SHA" '.status == "ok" and .release == $sha'

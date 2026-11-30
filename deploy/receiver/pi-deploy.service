@@ -1,0 +1,15 @@
+[Unit]
+Description=PI GitHub OIDC deployment receiver
+After=network-online.target docker.service
+Wants=network-online.target
+[Service]
+User=pi-deploy
+Group=pi-deploy
+ExecStart=/usr/bin/python3 /opt/pi-deploy/server.py
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+[Install]
+WantedBy=multi-user.target

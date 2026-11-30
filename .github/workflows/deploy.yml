@@ -41,5 +41,5 @@ jobs:
           set -euo pipefail
           TOKEN=$(curl --fail --silent --show-error -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=ponto-de-escuta-deploy" | jq -r .value)
           echo "::add-mask::$TOKEN"
-          curl --fail-with-body --silent --show-error --max-time 900 --cacert deploy/deploy-ca.crt -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data "{\"sha\":\"$RELEASE_SHA\"}" https://34.231.137.184/_deploy
-          curl --fail --silent --show-error http://34.231.137.184/health.php | jq -e --arg sha "$RELEASE_SHA" '.status == "ok" and .release == $sha'
+          curl --fail-with-body --silent --show-error --max-time 900 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data "{\"sha\":\"$RELEASE_SHA\"}" https://34.231.137.184/_deploy
+          curl --fail --silent --show-error https://34.231.137.184/health.php | jq -e --arg sha "$RELEASE_SHA" '.status == "ok" and .release == $sha'

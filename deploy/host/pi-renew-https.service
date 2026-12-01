@@ -1,0 +1,6 @@
+[Unit]
+Description=Renew public IP HTTPS certificate
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pi-renew-https

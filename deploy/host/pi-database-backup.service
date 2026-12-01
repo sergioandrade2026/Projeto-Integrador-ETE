@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily PI MySQL backup
+After=docker.service
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/flock -w 900 /run/lock/ponto-de-escuta-deploy.lock /bin/bash /opt/projeto-integrador/current/deploy/backup.sh

@@ -1,81 +1,32 @@
 <?php
-session_start();
-require_once 'conexao.php';
-
-$erro    = '';
-$sucesso = '';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nome     = trim($_POST['nome']);
-    $email    = trim($_POST['email']);
-    $senha    = $_POST['senha'];
-    $confirma = $_POST['confirma_senha'];
-
-    if (empty($nome) || empty($email) || empty($senha)) {
-        $erro = "Preencha todos os campos.";
-    } elseif ($senha !== $confirma) {
-        $erro = "As senhas não coincidem.";
-    } elseif (strlen($senha) < 6) {
-        $erro = "A senha precisa ter pelo menos 6 caracteres.";
-    } else {
-        $stmt = $pdo->prepare("SELECT id FROM usuarios WHERE email = :email");
-        $stmt->execute([':email' => $email]);
-
-        if ($stmt->rowCount() > 0) {
-            $erro = "Este e-mail já está cadastrado.";
-        } else {
-            $senha_hash = password_hash($senha, PASSWORD_DEFAULT);
-            $stmt = $pdo->prepare("INSERT INTO usuarios (nome, email, senha) VALUES (:nome, :email, :senha)");
-            $stmt->execute([':nome' => $nome, ':email' => $email, ':senha' => $senha_hash]);
-            $sucesso = "Cadastro realizado! Você já pode fazer login.";
-        }
-    }
+require __DIR__.'/app.php';if(user()) go('inicio.php');$error='';
+if($_SERVER['REQUEST_METHOD']==='POST') {
+ check_csrf();
+ try {
+  $nome=input('nome',100);$email=strtolower(input('email',255));$password=(string)($_POST['senha']??'');
+  if(strlen($nome)<3||!filter_var($email,FILTER_VALIDATE_EMAIL)) throw new DomainException('Informe seu nome completo e um e-mail válido.');
+  if(preg_match_all('/./us',$password)<12||strlen($password)>800) throw new DomainException('Escolha uma senha com pelo menos 12 caracteres.');
+  if($password!==($_POST['confirma_senha']??'')) throw new DomainException('As senhas precisam ser iguais.');
+  if(empty($_POST['consentimento'])) throw new DomainException('Leia e confirme as informações sobre o uso dos seus dados.');
+  if(one('SELECT id FROM usuarios WHERE email=?',[$email])) throw new DomainException('Não foi possível criar a conta com esse e-mail. Se você já tem cadastro, entre na sua conta.');
+  $key=hash('sha256','cadastro|'.($_SERVER['HTTP_X_REAL_IP']??$_SERVER['REMOTE_ADDR']??''));
+  if((int)value('SELECT COALESCE(MAX(falhas),0) FROM login_tentativas WHERE chave=? AND janela>DATE_SUB(NOW(),INTERVAL 1 HOUR)',[$key])>=10) throw new DomainException('Limite de cadastros atingido. Tente novamente mais tarde.');
+  $vinculo=in_array($_POST['vinculo']??'', ['aluno','servidor'],true)?$_POST['vinculo']:'aluno';
+  query("INSERT INTO usuarios(nome,email,senha,perfil,vinculo,consentimento_em) VALUES(?,?,?,'aluno',?,NOW())",[$nome,$email,hash_password($password),$vinculo]);
+  $id=(int)db()->lastInsertId();query('INSERT INTO auditoria(usuario_id,acao) VALUES(?,?)',[$id,'conta.criada']);
+  query('INSERT INTO login_tentativas(chave,falhas) VALUES(?,1) ON DUPLICATE KEY UPDATE falhas=IF(janela<DATE_SUB(NOW(),INTERVAL 1 HOUR),1,falhas+1),janela=IF(janela<DATE_SUB(NOW(),INTERVAL 1 HOUR),NOW(),janela)',[$key]);
+  flash('Sua conta foi criada. Entre para conhecer seu espaço.');go('login.php');
+ } catch(DomainException $ex) {$error=$ex->getMessage();}
+ catch(PDOException $ex) {error_log($ex->getMessage());$error='Não foi possível concluir o cadastro. Confira os dados e tente novamente.';}
 }
-?>
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cadastro - Ponto de Escuta</title>
-    <link rel="stylesheet" href="style.css?v=2" />
-</head>
-<body>
-
-<div class="form-page">
-    <div class="form-box">
-        <h2>Criar conta</h2>
-
-        <?php if ($erro): ?>
-            <p class="msg-erro">❌ <?= $erro ?></p>
-        <?php endif; ?>
-        <?php if ($sucesso): ?>
-            <p class="msg-sucesso">✅ <?= $sucesso ?></p>
-        <?php endif; ?>
-
-        <form method="POST" action="">
-            <label for="nome">Nome completo</label>
-            <input type="text" id="nome" name="nome" required
-                   value="<?= htmlspecialchars($_POST['nome'] ?? '') ?>"
-                   placeholder="Seu nome">
-
-            <label for="email">E-mail</label>
-            <input type="email" id="email" name="email" required
-                   value="<?= htmlspecialchars($_POST['email'] ?? '') ?>"
-                   placeholder="seu@email.com">
-
-            <label for="senha">Senha</label>
-            <input type="password" id="senha" name="senha" required placeholder="Mínimo 6 caracteres">
-
-            <label for="confirma_senha">Confirmar senha</label>
-            <input type="password" id="confirma_senha" name="confirma_senha" required placeholder="Repita a senha">
-
-            <button type="submit" style="width:100%;">Cadastrar</button>
-        </form>
-
-        <p>Já tem conta? <a href="login.php">Faça login aqui</a></p>
-    </div>
-</div>
-
-</body>
-</html>
+page_start('Criar conta','',true);?>
+<section class="registration"><div><span class="eyebrow">SEU PRIMEIRO PASSO</span><h1>Um espaço para<br>ser ouvido.</h1><p>Crie sua conta para consultar horários, solicitar atendimento e enviar mensagens à psicologia da ETEPLAP.</p><div class="feature-note"><?=icon('shield')?><div><h3>Sua história merece cuidado</h3><p>Seus agendamentos e suas conversas ficam disponíveis apenas para você e para a equipe de psicologia.</p></div></div></div><div class="auth-card wide"><h2>Crie sua conta</h2><p>Leva só alguns minutos.</p>
+<?php if($error):?><div class="notice error" role="alert"><?=e($error)?></div><?php endif;?>
+<form method="post" class="stack"><?php token();?>
+<label>Nome completo<input name="nome" autocomplete="name" required maxlength="100" value="<?=e($_POST['nome']??'')?>"></label>
+<label>E-mail<input name="email" type="email" autocomplete="email" required maxlength="255" value="<?=e($_POST['email']??'')?>"></label>
+<label>Seu vínculo com a escola<select name="vinculo"><option value="aluno">Estudante</option><option value="servidor" <?=($_POST['vinculo']??'')==='servidor'?'selected':''?>>Servidor(a)</option></select></label>
+<div class="form-grid"><label>Senha<input name="senha" type="password" autocomplete="new-password" required minlength="12" maxlength="200"><small>Use pelo menos 12 caracteres. Uma frase é uma boa opção.</small></label><label>Repita a senha<input name="confirma_senha" type="password" autocomplete="new-password" required minlength="12" maxlength="200"></label></div>
+<label class="check-row"><input type="checkbox" name="consentimento" value="1" required <?=!empty($_POST['consentimento'])?'checked':''?>><span>Li as <a href="privacidade.php" target="_blank" rel="noopener">informações de privacidade</a> e compreendo o uso dos meus dados para agendamentos e comunicação com a psicologia escolar.</span></label>
+<button class="button full" type="submit">Criar minha conta <?=icon('arrow')?></button></form><p class="auth-bottom">Já tem uma conta? <a href="login.php">Entrar</a></p></div></section>
+<?php page_end();?>

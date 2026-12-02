@@ -1,32 +1,7 @@
 <?php
-require_once 'conexao.php';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $id     = (int) $_POST['id'];
-    $status = $_POST['status'];
-    $aviso  = trim($_POST['aviso']);
-
-    // Garante que o status só aceite valores válidos
-    $status_validos = ['pendente', 'confirmado', 'cancelado'];
-    if (!in_array($status, $status_validos)) {
-        die("Status inválido.");
-    }
-
-    try {
-        $sql = "UPDATE agendamentos SET status = :status, aviso = :aviso WHERE id = :id";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([
-            ':status' => $status,
-            ':aviso'  => $aviso,
-            ':id'     => $id
-        ]);
-
-        echo "<script>
-            alert('Agendamento atualizado com sucesso!');
-            window.location.href='painel-psicologa.php';
-        </script>";
-    } catch (PDOException $e) {
-        echo "Erro ao atualizar: " . $e->getMessage();
-    }
-}
-?>
+require __DIR__.'/app.php';
+require_user(true);
+http_response_code(410);
+page_start('Fluxo atualizado');
+empty_state('Esta ação mudou de lugar','Use a nova agenda ou abra suas conversas para continuar com segurança.','<a class="button" href="'.(staff()?'painel.php':'inicio.php').'">Voltar ao meu espaço</a>');
+page_end();

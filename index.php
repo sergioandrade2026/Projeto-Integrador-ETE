@@ -1,22 +1,6 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ponto de Escuta - ETEPLAP</title>
-    <link rel="stylesheet" href="style.css?v=2" />
-</head>
-<body>
-
-<section class="inicial">
-    <h1>Bem-vindo(a) ao<br>Ponto de Escuta</h1>
-    <h2>Um espaço seguro para você ser ouvido.</h2>
-    <a href="login.php"><button class="botao-inicial">Acessar o site</button></a>
-</section>
-
-<footer>
-    <p>Área restrita: <a href="painel-psicologa.php">Painel da Psicóloga</a></p>
-</footer>
-
-</body>
-</html>
+<?php
+require __DIR__.'/app.php';if(user())go(staff()?'painel.php':'inicio.php');page_start('Acolhimento que aproxima','',true);?>
+<section class="landing-hero"><div><div class="pill"><?=icon('shield')?> PSICOLOGIA ESCOLAR · ETEPLAP</div><h1>Ser ouvido é<br>o começo de<br><em>um novo caminho.</em></h1><p>Um espaço de acolhimento para estudantes e servidores. Encontre um horário, converse com a equipe e cuide de você, um passo de cada vez.</p><div class="hero-actions"><a class="button" href="cadastro.php">Quero meu espaço <?=icon('arrow')?></a><a class="button secondary" href="login.php">Já tenho uma conta</a></div><div class="trust-row"><?=icon('shield')?> Seu acesso é protegido. Suas conversas são privadas.</div></div><div class="hero-visual"><div class="visual-ring ring-one"></div><div class="visual-ring ring-two"></div><div class="visual-circle"></div><div class="floating-card one"><?=icon('calendar')?><div><strong>Mais fácil dar o primeiro passo</strong><span>Horários e agendamentos em um só lugar</span></div></div><div class="floating-card two"><?=icon('message')?><div><strong>Uma conversa pode aproximar</strong><span>Contato reservado com a psicologia</span></div></div><span class="hero-word">escutar.<br>acolher.<br><em>conectar.</em></span></div></section>
+<section class="landing-intro"><span class="eyebrow">DO SEU JEITO, NO SEU TEMPO</span><h2>O cuidado fica mais próximo.</h2><div class="three-grid"><article class="info-card"><span class="step">01</span><?=icon('users')?><h3>Crie seu espaço</h3><p>Um acesso pessoal para acompanhar sua jornada na escola com mais tranquilidade.</p></article><article class="info-card"><span class="step">02</span><?=icon('calendar')?><h3>Encontre um horário</h3><p>Veja as disponibilidades publicadas pela profissional e solicite seu atendimento.</p></article><article class="info-card"><span class="step">03</span><?=icon('message')?><h3>Comece uma conversa</h3><p>Envie sua mensagem e acompanhe as respostas da equipe em um ambiente reservado.</p></article></div></section>
+<section class="landing-banner"><div><span class="eyebrow">PONTO DE ESCUTA</span><h2>A tecnologia aproxima.<br>O acolhimento é humano.</h2><p>Uma iniciativa da ETE Professor Lucilo Ávila Pessoa para facilitar o acesso à psicologia escolar.</p></div><a class="button light" href="sobre.php">Conheça o projeto <?=icon('arrow')?></a></section>
+<?php page_end();?>

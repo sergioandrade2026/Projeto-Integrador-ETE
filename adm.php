@@ -1,1 +1,1 @@
-<?php header('Location: painel-psicologa.php'); exit;
+<?php require __DIR__.'/app.php';require_user(true);go('painel.php');

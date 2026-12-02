@@ -1,27 +1,7 @@
 <?php
-require_once 'auth.php';
-require_once 'conexao.php';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $id = (int) $_POST['id'];
-    $origem = $_POST['origem'] ?? 'painel-psicologa.php';
-
-    // Garante que origem só aceita páginas válidas (segurança)
-    $paginas_validas = ['painel-psicologa.php', 'agendamento.php'];
-    if (!in_array($origem, $paginas_validas)) {
-        $origem = 'painel-psicologa.php';
-    }
-
-    try {
-        $stmt = $pdo->prepare("DELETE FROM agendamentos WHERE id = :id AND usuario_id = :usuario_id");
-        $stmt->execute([':id' => $id, ':usuario_id' => $_SESSION['usuario_id']]);
-
-        echo "<script>
-            alert('Agendamento excluído com sucesso!');
-            window.location.href='" . $origem . "';
-        </script>";
-    } catch (PDOException $e) {
-        echo "Erro ao excluir: " . $e->getMessage();
-    }
-}
-?>
+require __DIR__.'/app.php';
+require_user(false);
+http_response_code(410);
+page_start('Fluxo atualizado');
+empty_state('Esta ação mudou de lugar','Use a nova agenda ou abra suas conversas para continuar com segurança.','<a class="button" href="'.(staff()?'painel.php':'inicio.php').'">Voltar ao meu espaço</a>');
+page_end();

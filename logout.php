@@ -1,6 +1,1 @@
-<?php
-session_start();
-session_destroy(); // Apaga todos os dados da sessão
-header('Location: index.php');
-exit;
-?>
+<?php require __DIR__.'/app.php';require_user();page_start('Sair da conta');?><section class="panel reading-page"><h1>Encerrar sua sessão?</h1><p>Você poderá entrar novamente com seu usuário ou e-mail e sua senha.</p><?php form_start('logout');?><button class="button" type="submit">Sair da conta</button></form></section><?php page_end();?>

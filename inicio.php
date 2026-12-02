@@ -1,60 +1,18 @@
-<?php require_once 'auth.php'; ?>
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Início - Ponto de Escuta</title>
-    <link rel="stylesheet" href="style.css?v=2" />
-</head>
-<body>
-
-<header>
-    <h1>PONTO DE ESCUTA</h1>
-    <nav>
-        <a href="inicio.php">Início</a>
-        <a href="agendamento.php">Agendamento</a>
-        <a href="psicologa.php">Nossa Psicóloga</a>
-        <a href="sobre.php">Sobre</a>
-    </nav>
-    <p>Olá, <strong><?= htmlspecialchars($_SESSION['usuario_nome']) ?></strong> | <a href="logout.php">Sair</a></p>
-</header>
-
-<main class="container">
-
-    <h2 style="margin-bottom:22px;">O que você precisa hoje?</h2>
-
-    <div class="cards-nav">
-        <div class="card">
-            <h2>Agendamento</h2>
-            <p>Marque sua consulta para uma conversa com nossa psicóloga.</p>
-            <a href="agendamento.php"><button class="botao-pagina">Fazer agendamento</button></a>
-        </div>
-
-        <div class="card">
-            <h2>Psicóloga</h2>
-            <p>Conheça nossa psicóloga e onde encontrá-la.</p>
-            <a href="psicologa.php"><button class="botao-pagina">Conhecer</button></a>
-        </div>
-
-        <div class="card">
-            <h2>Sobre</h2>
-            <p>Saiba mais sobre o projeto Ponto de Escuta.</p>
-            <a href="sobre.php"><button class="botao-pagina">Sobre</button></a>
-        </div>
-
-        <div class="card">
-            <h2>Caixa de Perguntas</h2>
-            <p>Faça uma pergunta ou tire uma dúvida com a psicóloga.</p>
-            <a href="perguntas.php"><button class="botao-pagina">Perguntar</button></a>
-        </div>
-    </div>
-
-</main>
-
-<footer>
-    <p>Site desenvolvido por João Victor Cassimiro e Camile Canavarro · Projeto Integrador — ETEPLAP</p>
-</footer>
-
-</body>
-</html>
+<?php
+require __DIR__.'/services.php';$u=require_user();if(staff())go('painel.php');
+$next=one("SELECT a.*,d.local_atendimento,d.duracao FROM agendamentos a LEFT JOIN disponibilidades d ON d.id=a.disponibilidade_id WHERE a.usuario_id=? AND a.status IN ('pendente','confirmado') AND TIMESTAMP(a.data_agendada,a.hora_agendada)>NOW() ORDER BY a.data_agendada,a.hora_agendada LIMIT 1",[$u['id']]);
+$upcoming=value("SELECT COUNT(*) FROM agendamentos WHERE usuario_id=? AND status IN ('pendente','confirmado') AND TIMESTAMP(data_agendada,hora_agendada)>NOW()",[$u['id']]);
+$unread=value("SELECT COUNT(*) FROM chamados_ajuda WHERE usuario_id=? AND data_resposta IS NOT NULL AND (ultimo_aluno_leu IS NULL OR data_resposta>ultimo_aluno_leu)",[$u['id']]);
+$threads=all('SELECT * FROM chamados_ajuda WHERE usuario_id=? ORDER BY data_envio DESC LIMIT 3',[$u['id']]);
+$slots=open_slots(date('Y-m-d'),date('Y-m-d',strtotime('+21 days')));
+$first=explode(' ',$u['nome'])[0];page_start('Meu espaço','inicio');
+heading('SEU ESPAÇO DE ACOLHIMENTO','Olá, '.$first.'. Que bom ter você aqui.','Aqui, você encontra tempo para ser ouvido e espaço para conversar.');
+?>
+<section class="welcome-banner"><div><span class="eyebrow">UM PASSO DE CADA VEZ</span><h2>O seu bem-estar<br>também merece espaço.</h2><p>Escolha um horário ou comece uma conversa com a psicologia escolar.</p><a class="button" href="agendamento.php">Encontrar um horário <?=icon('arrow')?></a></div><div class="welcome-art"><span>p<span>e</span></span><small>Você faz parte.<br>Você merece cuidado.</small></div></section>
+<div class="stats-row"><?php stat_card('Seus próximos encontros',$upcoming,'Solicitações e atendimentos confirmados');stat_card('Conversas com novidades',$unread,'Respostas da equipe para você','message');stat_card('Horários disponíveis',count($slots),'Publicados para os próximos 21 dias','check');?></div>
+<div class="two-grid asym"><section class="panel"><div class="panel-heading"><div><span class="section-kicker">SUA AGENDA</span><h2>Próximo atendimento</h2></div><a class="text-link" href="agendamento.php">Ver todos <?=icon('arrow')?></a></div>
+<?php if($next):?><div class="appointment-focus"><div class="date-tile"><span><?=day_name($next['data_agendada'])?></span><strong><?=date('d',strtotime($next['data_agendada']))?></strong><small><?=date('m/Y',strtotime($next['data_agendada']))?></small></div><div><div class="row-wrap"><?=badge($next['status'])?></div><h3>Seu encontro com a psicologia</h3><p><?=date_br($next['data_agendada'])?> · <?=substr($next['hora_agendada'],0,5)?> · <?=e($next['duracao']??50)?> minutos</p><p class="muted"><?=e($next['local_atendimento']??'Local a confirmar com a equipe')?></p></div></div><?php if($next['aviso']):?><div class="notice info"><strong>Um recado da equipe</strong><br><?=nl2br(e($next['aviso']))?></div><?php endif;?>
+<?php else:empty_state('Seu próximo passo começa aqui','Você ainda não tem um atendimento futuro. Consulte os horários publicados pela equipe.','<a class="button secondary" href="agendamento.php">Consultar agenda</a>');endif;?></section>
+<section class="panel"><div class="panel-heading"><div><span class="section-kicker">SEU CANAL RESERVADO</span><h2>Minhas conversas</h2></div></div><?php if(!$threads):?><p>Nem sempre é fácil começar. Você pode escrever o que gostaria de compartilhar, no seu tempo.</p><?php else:foreach($threads as $t):?><a class="conversation-preview" href="conversa.php?id=<?=$t['id']?>"><span class="mini-icon"><?=icon('message')?></span><div><strong><?=e($t['titulo'])?></strong><small><?=date_br($t['data_envio'])?> · <?=e(status_label($t['status']))?></small></div><?=icon('arrow')?></a><?php endforeach;endif;?><a class="button secondary full" href="perguntas.php">Ir para minhas mensagens <?=icon('arrow')?></a></section></div>
+<div class="care-note"><?=icon('shield')?><p><strong>Privacidade em cada etapa.</strong> Sua conversa e seus agendamentos ficam disponíveis para você e para a equipe de psicologia. <a href="privacidade.php">Entenda como cuidamos dos dados.</a></p></div>
+<?php page_end();?>

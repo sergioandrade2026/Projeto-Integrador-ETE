@@ -1,17 +1,28 @@
-# Modelos de dados - PI II na nuvem
+# Modelo de dados - plataforma Ponto de Escuta
 
 ## Conceitual
-USUARIO solicita AGENDAMENTO (1:N). USUARIO envia CHAMADO_AJUDA (1:N). Cada evento pertence a um usuario; a profissional responde pelo painel restrito.
+- Uma pessoa da comunidade possui agendamentos e conversas privadas (1:N).
+- A profissional publica disponibilidades. Cada disponibilidade pode ter varias reservas historicas, mas apenas uma reserva ativa.
+- Cada conversa possui mensagens (1:N), com autor vinculado a um usuario.
+- A prioridade e definida pela profissional; pedidos de acolhimento breve sao informados separadamente.
+- Auditoria e limitacao de login sao estruturas operacionais.
 
 ## Logico
-USUARIOS(id PK, nome, email UNIQUE, senha_hash, data_cadastro).
-AGENDAMENTOS(id PK, usuario_id FK -> USUARIOS.id, nome_aluno, email_aluno, data_agendada, hora_agendada, status, aviso, status_agendamento).
-CHAMADOS_AJUDA(id PK, usuario_id FK -> USUARIOS.id, email, pergunta, resposta, publica, status, data_envio, data_resposta).
+USUARIOS: id PK, nome, email UNIQUE, senha_hash, login UNIQUE nullable, perfil, vinculo, ativo, trocar_senha, consentimento_em, data_cadastro.
+DISPONIBILIDADES: id PK, dia, hora, duracao, local_atendimento, ativo; UNIQUE(dia,hora).
+AGENDAMENTOS: id PK, usuario_id FK, disponibilidade_id FK nullable (legado), data/hora, status, prioridade, solicita_prioridade, atendimento_status, aviso, motivo, nota_interna, atualizado_em.
+CHAMADOS_AJUDA: id PK, usuario_id FK, titulo, pergunta inicial, prioridade, solicita_prioridade, status, datas de leitura e resposta.
+MENSAGENS: id PK, chamado_id FK, autor_id FK, conteudo, criado_em.
+AUDITORIA: id PK, usuario_id FK nullable, acao, entidade, entidade_id, criado_em.
+LOGIN_TENTATIVAS: chave de limitacao (hash), falhas, janela, bloqueado_ate.
+SCHEMA_MIGRATIONS: versao e data de aplicacao.
 
-Nome e email nos eventos sao instantaneos historicos mantidos por compatibilidade com o modulo I. usuario_id estabelece a integridade relacional.
+## Integridade e compatibilidade
+Reservas usam transacao, bloqueio do horario e indice unico sobre reserva_ativa, coluna gerada apenas para status pendente/confirmado. Horarios cancelados podem voltar a ser reservados. Reservas legadas sem disponibilidade_id tambem bloqueiam horarios conflitantes.
+Nome/e-mail historicos em agendamentos e o campo status_agendamento sao mantidos para preservar o legado; novas operacoes usam usuario_id e sincronizam os status.
+As respostas legadas continuam visiveis; novas mensagens usam a tabela de historico.
 
 ## Fisico na AWS
-MySQL Community 8.4, InnoDB, utf8mb4. O banco e executado na mesma EC2 do site, em container com volume persistente. A aplicacao usa a rede Docker backend; 3306 so e publicada em 127.0.0.1 para administracao por SSH. Os arquivos schema.sql e init/01-production.sql definem o modelo fisico. Nao e necessario instalar Workbench no computador local para executar ou manter este ambiente.
-
-## Demonstracao
-O schema ponto_de_escuta_demo na EC2 contem 20 registros ficticios em cada uma das tres tabelas. database/exercicios.sql demonstra INSERT, UPDATE, DELETE, SELECT, INNER JOIN e LIKE com ROLLBACK.
+MySQL Community 8.4, InnoDB e utf8mb4. database/schema-v3.sql descreve o modelo atual para um ambiente vazio. Nunca o importe sobre producao existente: use deploy/migrate.php, que aplica mudancas aditivas e idempotentes.
+O banco funciona na EC2, com administracao por SSH. Nao depende de Workbench ou de banco instalado no computador do usuario.
+O schema demonstrativo original com 20 registros por tabela e separado da producao; os registros de teste da plataforma sao isolados e descartaveis.

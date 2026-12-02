@@ -22,8 +22,8 @@ jobs:
           DB_PASSWORD: ci-placeholder
           DB_ROOT_PASSWORD: ci-placeholder
         run: docker compose --project-directory . -f deploy/compose.yaml config --quiet
-      - name: Validar banco e exemplos SQL
-        run: bash tests/database-ci.sh
+      - name: Validar banco, migração e fluxos da plataforma
+        run: bash tests/platform-ci.sh
   deploy:
     needs: ci
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
